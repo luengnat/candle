@@ -5,6 +5,7 @@ use crate::conv::{ParamsConv1D, ParamsConv2D, ParamsConvTranspose1D, ParamsConvT
 use crate::op::{BinaryOpT, CmpOp, ReduceOp, UnaryOpT};
 use crate::{CpuStorage, CpuStorageRef, DType, Layout, Result, Shape};
 use candle_metal_kernels::{BufferOffset, CallConvTranspose2dCfg, Kernels};
+use metal::foreign_types::ForeignType;
 use metal::{Buffer, MTLResourceOptions, NSUInteger};
 use std::collections::HashMap;
 use std::ffi::c_void;
@@ -1694,6 +1695,15 @@ impl MetalStorage {
 
     pub fn buffer(&self) -> &Buffer {
         &self.buffer
+    }
+
+    /// Returns a borrowed raw Objective-C pointer to the underlying `MTLBuffer`.
+    ///
+    /// Safety contract:
+    /// - The pointer is borrowed and valid only while this `MetalStorage` is alive.
+    /// - Ownership is not transferred; callers must not release it.
+    pub fn raw_mtl_buffer_ptr(&self) -> *mut c_void {
+        self.buffer.as_ref().as_ptr() as *mut c_void
     }
 
     pub fn binary(

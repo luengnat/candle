@@ -1,6 +1,8 @@
 use crate::{DType, Result};
 use candle_metal_kernels::Kernels;
+use metal::foreign_types::ForeignType;
 use metal::{Buffer, CommandBuffer, CommandQueue, MTLResourceOptions, NSUInteger};
+use std::ffi::c_void;
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex, RwLock};
@@ -201,6 +203,27 @@ impl MetalDevice {
 
     pub fn device(&self) -> &metal::Device {
         &self.device
+    }
+
+    /// Returns a borrowed raw Objective-C pointer to the underlying `MTLDevice`.
+    ///
+    /// Safety contract:
+    /// - The pointer is borrowed and valid only while this `MetalDevice` is alive.
+    /// - Ownership is not transferred; callers must not release it.
+    pub fn raw_mtl_device_ptr(&self) -> *mut c_void {
+        self.device.as_ptr() as *mut c_void
+    }
+
+    /// Creates a command buffer and returns both the safe wrapper and borrowed raw pointer.
+    ///
+    /// Safety contract:
+    /// - The pointer is borrowed from the returned `CommandBuffer`.
+    /// - It is valid only while that command buffer is alive.
+    /// - Ownership is not transferred; callers must not release it.
+    pub fn command_buffer_with_raw(&self) -> Result<(CommandBuffer, *mut c_void)> {
+        let command_buffer = self.command_buffer()?;
+        let raw = command_buffer.as_ptr() as *mut c_void;
+        Ok((command_buffer, raw))
     }
 
     /// Creates a new buffer (not necessarily zeroed).
